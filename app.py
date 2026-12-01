@@ -9,14 +9,14 @@ BASE_DIR = Path(__file__).resolve().parent
 IMAGE_DIR = BASE_DIR / "images"
 
 CHAR_IMAGES = {
-    "전교 1등": IMAGE_DIR / "전교_1등.jpeg",
-    "전교 꼴등": IMAGE_DIR / "전교_꼴등.jpeg",
-    "경비원": IMAGE_DIR / "경비원.jpeg",
-    "평범한 학생": IMAGE_DIR / "평범한_학생.png",
-    "담임선생님": IMAGE_DIR / "담임선생님.png",
+    "전교 1등": IMAGE_DIR / "1000016946.jpeg",
+    "전교 꼴등": IMAGE_DIR / "1000016945.jpeg",
+    "경비원": IMAGE_DIR / "1000016944.jpeg",
+    "평범한 학생": IMAGE_DIR / "1.png",
+    "담임선생님": IMAGE_DIR / "2.png",
 }
 
-SCHOOL_IMAGE = IMAGE_DIR / "학교_배경.png"
+SCHOOL_IMAGE = IMAGE_DIR / "다운로드.png"
 
 
 def image_or_none(path):
