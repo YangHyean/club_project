@@ -1,4 +1,4 @@
- 학교 답지 유출 사건 추리 게임
+#학교 답지 유출 사건 추리 게임
 # Hugging Face Spaces 웹 배포용
 
 from pathlib import Path
