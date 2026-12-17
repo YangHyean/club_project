@@ -1,96 +1,99 @@
-# 학교 답지 유출 사건 추리 게임
-# Streamlit 웹 배포용
+            key="submit_quiz_button"
+        ):
+            if not current_key:
+                st.session_state.quiz_result = "⚠️ 먼저 조사할 증거를 선택해주세요."
+            elif current_key in st.session_state.attempted:
+                st.session_state.quiz_result = "⚠️ **이미 도전한 증거입니다.**"
+            else:
+                data = HINTS[current_key]
+                st.session_state.attempted.append(current_key)
 
-from pathlib import Path
-import streamlit as st
+                clean_input = str(answer or "").strip().replace(" ", "")
+                correct_num = data["num_ans"]
+                correct_text = data["text_ans"].replace(" ", "")
+
+                if clean_input == correct_num or clean_input == correct_text:
+                    st.session_state.solved.append(current_key)
+                    st.session_state.evidences.append(data["evidence"])
+                    st.session_state.quiz_result = (
+                        "# ⭕ 정답입니다!\n\n"
+                        "증거를 획득했습니다.\n\n"
+                        + data["evidence"]
+                        + "\n\n🔒 **이 문제는 더 이상 도전할 수 없습니다.**"
+                    )
+                else:
+                    st.session_state.quiz_result = (
+                        "# ❌ 틀렸습니다!\n\n"
+                        "이번에는 증거를 획득하지 못했습니다.\n\n"
+                        "🔒 **이 문제는 더 이상 도전할 수 없습니다.**"
+                    )
+
+                st.rerun()
+
+    st.divider()
+    st.markdown("# 📜 현재까지 확보한 증거 목록")
+
+    if st.session_state.evidences:
+        for evidence in st.session_state.evidences:
+            st.markdown(evidence)
+            st.divider()
+    else:
+        st.write("아직 확보한 증거가 없습니다.")
+
 
 # -----------------------------
-# 기본 설정 및 이미지 경로
+# 4. 최종 범인 지목
 # -----------------------------
-BASE_DIR = Path(__file__).resolve().parent
-IMAGE_DIR = BASE_DIR
+with tab4:
+    st.header("🚨 최종 범인을 지목하세요!")
+    st.warning("범인 지목은 단 한 번만 가능합니다. 신중하게 선택하세요!")
 
-CHAR_IMAGES = {
-    "전교 1등": IMAGE_DIR / "1000016946.jpeg",
-    "전교 꼴등": IMAGE_DIR / "1000016945.jpeg",
-    "경비원": IMAGE_DIR / "1000016944.jpeg",
-    "평범한 학생": IMAGE_DIR / "1.png",
-    "담임선생님": IMAGE_DIR / "2.png",
-}
+    final_suspect = st.radio(
+        "최종 범인 선택",
+        options=list(ALIBIS.keys()),
+        key="final_suspect_radio",
+        disabled=st.session_state.final_accused
+    )
 
-SCHOOL_IMAGE = IMAGE_DIR / "다운로드.png"
-
-
-def image_or_none(path):
-    return str(path) if path.exists() else None
-
-
-# -----------------------------
-# 게임 데이터
-# -----------------------------
-ALIBIS = {
-    "담임선생님": [
-        "저는 오후 6시쯤 퇴근해서 집에 갔었는데, 내일 제출해야 할 중요한 서류를 교무실 서랍에 두고 온 게 생각났습니다.",
-        "그래서 한 7시 쯤? 저녁에 다시 학교로 돌아와 교무실 문을 열고 서류만 챙겨서 바로 나왔습니다.",
-        "그때 교무실에 시험 답지가 있었는지는 잘 모르겠습니다."
-    ],
-    "전교 꼴등": [
-        "아, 진짜 저 아니에요!",
-        "저는 오늘 학교 끝나자마자 바로 PC방으로 갔어요.",
-        "오후 5시부터 7시까지 계속 PC방에서 게임만 하고 있었습니다.",
-        "PC방 CCTV 기록이랑 결제 내역도 다 있다고요!",
-        "나갈 때 PC방에 들어오는 평범한 학생이랑 눈이 마주쳤어요.",
-        "그리고 학교를 지나쳐 집에 가는데 학교 안에서 바람을 쐬고 있는 전교 1등을 봤어요."
-    ],
-    "전교 1등": [
-        "야간 자율 학습 중에 머리가 너무 답답해서 잠깐 쉬었어요.",
-        "그때는 교무실 근처에는 가지 않았고, 전교 꼴등이랑은 쉬러 나왔을 때 잠깐 만났어요.",
-        "제가 시험 답지를 빼돌렸다는 건 말도 안 되는 이야기예요.\n\n저는 전교 1등인걸요? 제가 전교 1등을 놓일 이유가 뭐가 있어요!!"
-    ],
-    "평범한 학생": [
-        "저는 오후 7시에 PC방에 가서 한 시간 정도 게임했어요.",
-        "그리고 바로 집에 갔어요.",
-        "정말이에요. 저희 엄마한테 물어봐도 돼요!"
-    ],
-    "경비원": [
-        "저는 아침부터 계속 학교 정문이랑 순찰로를 지키고 있었죠.",
-        "저녁에는 7시에 학교를 한 바퀴 순찰하고 경비실로 돌아왔어요.",
-        "그 뒤에 잠깐 잠이 들었는데...",
-        "제가 잠들지만 않았어도 더 빨리 알아챘을 텐데 말이죠."
-    ]
-}
-
-HINTS = {
-    "1": {
-        "title": "PC방 영수증",
-        "question": "[국어] '국물'이 [궁물]로 발음되는 것처럼, ㄱ, ㄷ, ㅂ, ㄹ 등이 ㄴ, ㅁ, ㅇ을 만나 닮아가는 음운 변동 현상은?",
-        "options": ["1) 구개음화", "2) 비음화", "3) 두음법칙", "4) 유음화"],
-        "num_ans": "2",
-        "text_ans": "비음화",
-        "evidence": (
-            "📌 **PC방 영수증**\n\n"
-            "전교 꼴등은 오후 5시부터 7시까지 PC방에 있었던 기록이 확인되었다.\n\n"
-            "평범한 학생은 오후 7시부터 8시까지 PC방에 있었던 기록이 확인되었다.\n\n"
-            "전교 꼴등의 PC방 이용이 끝나는 시각과 평범한 학생이 PC방에 입장한 시각이 동일하다."
+    if st.button(
+        "🚨 범인 지적하기!",
+        type="primary",
+        disabled=st.session_state.final_accused,
+        key="accuse_button"
+    ):
+        st.session_state.final_accused = True
+        st.session_state.final_image = image_or_none(
+            CHAR_IMAGES[final_suspect]
         )
-    },
-    "2": {
-        "title": "학교 CCTV",
-        "question": "[과학] 물질을 구성하는 기본 입자인 원자에서 원자핵 주위를 돌고 있는 입자는?",
-        "options": ["1) 양성자", "2) 중성자", "3) 전자", "4) 쿼크"],
-        "num_ans": "3",
-        "text_ans": "전자",
-        "evidence": (
-            "📌 **학교 CCTV**\n\n"
-            "전교 1등이 야간 자율 학습 중 종이를 들고 "
-            "약 20분 동안 학교 밖으로 나갔다가 다시 돌아온 모습이 확인되었다."
-        )
-    },
-    "3": {
-        "title": "경비실 CCTV",
-        "question": "[역사] 시험을 치러 관리를 선발하는 과거제를 처음 도입한 국가는?",
-        "options": ["1) 발해", "2) 통일 신라", "3) 조선", "4) 고려"],
-        "num_ans": "4",
-        "text_ans": "고려",
-        "evidence": (
-            "📌 **경비실 CCTV**\n\n"
+
+        if final_suspect == CORRECT_ANSWER:
+            st.session_state.final_result = (
+                '# 🎉 범인을 잡았습니다!\n\n'
+                '## 💬 "어떻게 알았지?"\n\n'
+                '모든 증거가 진범을 가리키고 있었습니다.'
+            )
+        else:
+            st.session_state.final_result = (
+                f'# ❌ {final_suspect}은(는) 범인이 아닙니다.\n\n'
+                '## 💬 "저 아니라고요!"\n\n'
+                '범인은 다른 사람입니다.'
+            )
+
+    if st.session_state.final_result:
+        image_col, result_col = st.columns([1, 2])
+        with image_col:
+            if st.session_state.final_image:
+                st.image(
+                    st.session_state.final_image,
+                    use_container_width=True
+                )
+            else:
+                st.info("해당 용의자 이미지 파일을 찾을 수 없습니다.")
+        with result_col:
+            st.markdown(st.session_state.final_result)
+
+        if st.button("📖 스토리 보기", type="primary", key="story_button"):
+            st.session_state.show_story = True
+
+    if st.session_state.show_story:
+        st.markdown(st.session_state.get("final_story_text", FINAL_STORY))
